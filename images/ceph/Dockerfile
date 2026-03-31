@@ -25,7 +25,7 @@ RUN dnf install -y --repo baseos --setopt=install_weak_deps=False iproute && dnf
 
 
 # Install the s5cmd package to interact with s3 gateway
-RUN curl --fail -sSL -o /s5cmd.tar.gz https://github.com/peak/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_${S5CMD_ARCH}.tar.gz && \
+RUN curl --fail -sSL -o /s5cmd.tar.gz https://github.com/diauweb/s5cmd/releases/download/v${S5CMD_VERSION}/s5cmd_${S5CMD_VERSION}_${S5CMD_ARCH}.tar.gz && \
     mkdir /s5cmd && \
     tar xf /s5cmd.tar.gz -C /s5cmd && \
     install /s5cmd/s5cmd /usr/local/bin/s5cmd && \

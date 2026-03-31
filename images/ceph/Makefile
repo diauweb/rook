@@ -16,10 +16,13 @@ include ../image.mk
 
 # ====================================================================================
 # Image Build Options
+ifeq ($(GOARCH),riscv64)
+BASEIMAGE = crpi-skuyvsdukddabm1u.cn-beijing.personal.cr.aliyuncs.com/xdreg/ceph:v19
+else
 CEPH_VERSION ?= v19.2.3-20250717
-
 REGISTRY_NAME = quay.io
 BASEIMAGE = $(REGISTRY_NAME)/ceph/ceph:$(CEPH_VERSION)
+endif
 CEPH_IMAGE = $(BUILD_REGISTRY)/ceph-$(GOARCH)
 OPERATOR_SDK_VERSION = v1.25.0
 # TODO: update to yq v4 - v3 end of life in Aug 2021 ; v4 removes the 'yq delete' cmd and changes syntax
@@ -34,12 +37,14 @@ endif
 
 ifeq ($(GOARCH),amd64)
 S5CMD_ARCH = Linux-64bit
-else
+else ifeq ($(GOARCH),arm64)
 S5CMD_ARCH = Linux-arm64
+else ifeq ($(GOARCH),riscv64)
+S5CMD_ARCH = Linux-riscv64
 endif
 
 # s5cmd's version
-S5CMD_VERSION = 2.3.0
+S5CMD_VERSION = 2.3.1
 
 # Note: as of version 1.3 of operator-sdk, the url format changed to:
 # ${OPERATOR_SDK_DL_URL}/operator-sdk_${OS}_${ARCH}
@@ -62,10 +67,17 @@ do.build:
 	@mkdir -p $(BUILD_CONTEXT_DIR)/rook-external/test-data
 	@cp $(MANIFESTS_DIR)/create-external-cluster-resources.* $(BUILD_CONTEXT_DIR)/rook-external/
 	@cd $(BUILD_CONTEXT_DIR) && $(SED_IN_PLACE) 's|BASEIMAGE|$(BASEIMAGE)|g' Dockerfile
+ifeq ($(GOARCH),riscv64)
+	@wget -q -O $(BUILD_CONTEXT_DIR)/s5cmd.tar.gz https://github.com/diauweb/s5cmd/releases/download/v$(S5CMD_VERSION)/s5cmd_$(S5CMD_VERSION)_$(S5CMD_ARCH).tar.gz
+	@tar xf $(BUILD_CONTEXT_DIR)/s5cmd.tar.gz -C $(BUILD_CONTEXT_DIR)
+	@cp Dockerfile.riscv64 $(BUILD_CONTEXT_DIR)/Dockerfile
+	@cd $(BUILD_CONTEXT_DIR) && $(SED_IN_PLACE) 's|BASEIMAGE|$(BASEIMAGE)|g' Dockerfile
+	@rm -f $(BUILD_CONTEXT_DIR)/s5cmd.tar.gz
+endif
 	@if [ -z "$(BUILD_CONTAINER_IMAGE)" ]; then\
 		$(DOCKERCMD) build --platform linux/$(GOARCH) $(BUILD_ARGS) \
-		--build-arg S5CMD_VERSION=$(S5CMD_VERSION) \
-		--build-arg S5CMD_ARCH=$(S5CMD_ARCH) \
+			--build-arg S5CMD_VERSION=$(S5CMD_VERSION) \
+			--build-arg S5CMD_ARCH=$(S5CMD_ARCH) \
 		-t $(CEPH_IMAGE) \
 		$(BUILD_CONTEXT_DIR);\
 	fi
